@@ -1,0 +1,36 @@
+name: CI
+
+# This package is retired (merged into @kubohiroya/turbowarp-scene-graph) and ships only its
+# README and LICENSE. The check keeps that true: package.json parses and the archive packs with
+# exactly the listed files.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Pack the npm archive
+        run: |
+          set -euo pipefail
+          npm pack --dry-run --ignore-scripts --json > "$RUNNER_TEMP/pack.json"
+          node -e '
+            const [r] = require(process.env.RUNNER_TEMP + "/pack.json");
+            const got = r.files.map(f => f.path).sort();
+            const want = ["LICENSE", "README.ja.md", "README.md", "package.json"];
+            if (JSON.stringify(got) !== JSON.stringify(want)) {
+              console.error(`::error::Packed files ${got} differ from ${want}.`);
+              process.exit(1);
+            }
+          '
